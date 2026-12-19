@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Lab Assistant · Live demo</title>
+<style>
+  :root { --bg:#0b0f14; --panel:#121821; --line:#223042; --text:#e6edf3; --muted:#8b98a8; --ok:#3fb950; --bad:#f85149; --warn:#d29922; --accent:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { font-size:28px; margin:0 0 6px; }
+  h2 { font-size:18px; margin:0 0 4px; }
+  p { margin:0 0 12px; color:var(--muted); }
+  a { color:var(--accent); }
+  .status { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:4px 12px; margin:10px 0 28px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--warn); }
+  .dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:18px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input, select, textarea { background:#0b0f14; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font:14px ui-monospace,Consolas,monospace; }
+  input { flex:1; min-width:200px; }
+  textarea { width:100%; min-height:110px; resize:vertical; margin-top:8px; }
+  button { background:#1f6feb; color:#fff; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .chip { background:transparent; border:1px solid var(--line); color:var(--muted); font-weight:500; padding:4px 10px; font-size:13px; }
+  .chip:hover { color:var(--text); border-color:var(--accent); }
+  .verdict { margin-top:14px; padding:12px 14px; border-radius:8px; border:1px solid var(--line); display:none; }
+  .verdict.ok { display:block; border-color:#238636; background:#0f2417; }
+  .verdict.bad { display:block; border-color:#da3633; background:#2a1215; }
+  .verdict b { display:block; margin-bottom:2px; }
+  pre { background:#0b0f14; border:1px solid var(--line); border-radius:6px; padding:12px; overflow:auto; max-height:360px; font-size:12.5px; margin:10px 0 0; white-space:pre-wrap; word-break:break-word; }
+  details summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:10px; }
+  .presets { margin-top:10px; }
+  .note { font-size:13px; color:var(--muted); margin-top:10px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0; }
+  .tile { border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .tile .v { font-size:22px; font-weight:700; } .tile .k { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; margin-top:8px; }
+  td, th { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; }
+  .sev { font-size:12px; font-weight:700; padding:2px 8px; border-radius:999px; }
+  .sev.medium { background:#3b2e0a; color:var(--warn); } .sev.high,.sev.critical { background:#3a1215; color:var(--bad); } .sev.low,.sev.informational { background:#132235; color:var(--accent); }
+  .okc { color:var(--ok); } .badc { color:var(--bad); }
+  footer { color:var(--muted); font-size:13px; text-align:center; margin-top:30px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Security Lab Assistant</h1>
+  <p>A security assistant that checks every action against a lab policy before it touches the network, refuses anything out of scope, and keeps an audit trail of every run. <a href="https://github.com/Gokul0912/autonomous-security-lab-assistant">Source on GitHub</a></p>
+  <div class="status"><span class="dot" id="dot"></span><span id="status">Loading the Python engine in your browser...</span></div>
+
+  <section>
+    <h2>1. Scope check</h2>
+    <p>The real policy engine, running in this page. The default policy allows only private lab ranges (127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) and <code>localhost</code>.</p>
+    <div class="row">
+      <input id="target" value="8.8.8.8" spellcheck="false" aria-label="Target">
+      <button id="checkBtn" disabled>Check</button>
+    </div>
+    <div class="row presets" id="targetChips"></div>
+    <div class="verdict" id="verdict"></div>
+    <details><summary>JSON-RPC request and response</summary><pre id="scopeRaw"></pre></details>
+  </section>
+
+  <section>
+    <h2>2. Call any tool</h2>
+    <p>Send an MCP <code>tools/call</code> request. Policy, port blocklist and role checks all run live. Tools that need the network can't open sockets from a browser, so for those you'll see the policy decision and then a network error.</p>
+    <div class="row presets" id="toolPresets"></div>
+    <div class="row" style="margin-top:10px">
+      <select id="toolName" style="flex:1"></select>
+      <button id="callBtn" disabled>Send</button>
+    </div>
+    <textarea id="toolArgs" spellcheck="false"></textarea>
+    <pre id="toolOut">Pick a preset or a tool, then press Send.</pre>
+  </section>
+
+  <section>
+    <h2>3. A full recorded run</h2>
+    <p>Browsers can't scan ports, so this is a real run recorded on a laptop: <code>workflow.autonomous_recon</code> against a small web server on 127.0.0.1:8000.</p>
+    <div id="recorded">Loading...</div>
+  </section>
+
+  <footer>Runs entirely in your browser with <a href="https://pyodide.org">Pyodide</a>. Nothing you type is sent anywhere.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
