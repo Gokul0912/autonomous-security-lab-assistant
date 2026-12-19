@@ -1,5 +1,7 @@
 # Autonomous Security Lab Assistant
 
+**[Live demo](https://gokul0912.github.io/autonomous-security-lab-assistant/)**: the policy engine runs in your browser (Python via Pyodide). Try scope checks, blocked ports and role refusals, and browse a recorded recon run.
+
 A safe-by-default MCP-style assistant for cybersecurity lab workflows. Architecturally, it is evolving into a **Trustworthy Autonomous Security Runtime**: a governed runtime for bounded, explainable, replayable security workflows.
 
 This project is intentionally built around the engineering skills that matter for modern agent systems:
