@@ -53,6 +53,7 @@ def workflow_batch_recon(arguments: JsonObject, policy: LabPolicy) -> ToolResult
         result = run_autonomous_recon({"target": target, "ports": ports, "objective": objective}, policy)
         results.append({"target": target, "ok": result.ok, "run_id": result.data.get("run_id"), "status": result.data.get("status")})
 
+    status = "completed" if all(item["ok"] for item in results) else "completed_with_errors"
     record = {
         "batch_id": batch_id,
         "queue_task_id": queue_task.task_id,
@@ -64,7 +65,7 @@ def workflow_batch_recon(arguments: JsonObject, policy: LabPolicy) -> ToolResult
         "targets": targets_raw,
         "ports": ports,
         "results": results,
-        "status": "completed" if all(item["ok"] for item in results) else "completed_with_errors",
+        "status": status,
     }
     terminal_state = "completed" if all(item["ok"] for item in results) else "failed"
     store.upsert_workflow_state(
@@ -73,7 +74,7 @@ def workflow_batch_recon(arguments: JsonObject, policy: LabPolicy) -> ToolResult
         objective=objective,
         target=",".join(targets_raw),
         checkpoint_id="batch.complete",
-        terminal_status=record["status"],
+        terminal_status=status,
     )
     queue_dir = policy.artifact_root() / "queues"
     queue_dir.mkdir(parents=True, exist_ok=True)

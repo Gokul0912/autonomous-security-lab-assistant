@@ -73,7 +73,7 @@ def worker_attestation(tool_name: str, policy: LabPolicy) -> JsonObject:
 def execute_worker_payload(payload: JsonObject) -> JsonObject:
     tool_name = str(payload["tool"])
     arguments = payload.get("arguments", {})
-    policy = LabPolicy.from_dict(payload["policy"])  # type: ignore[arg-type]
+    policy = LabPolicy.from_dict(payload["policy"])
     os.environ["SECURITY_LAB_WORKER_CHILD"] = "1"
     from security_lab_assistant.tools.registry import TOOLS
 

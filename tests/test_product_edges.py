@@ -155,6 +155,11 @@ class ProductEdgeTests(unittest.TestCase):
         self.assertIn("No saved runs yet.", format_runs_list([]))
 
     def test_absolute_artifact_dir_is_refused(self) -> None:
+        for path in ["C:\\outside", "C:outside", "\\outside", "\\\\server\\share", "/outside", "../outside"]:
+            with self.subTest(path=path):
+                self._assert_artifact_dir_refused(path)
+
+    def _assert_artifact_dir_refused(self, path: str) -> None:
         base = load_default_policy()
         policy = LabPolicy(
             name=base.name,
@@ -169,7 +174,7 @@ class ProductEdgeTests(unittest.TestCase):
             max_tcp_ports_per_scan=base.max_tcp_ports_per_scan,
             max_scan_workers=base.max_scan_workers,
             max_http_bytes=base.max_http_bytes,
-            artifacts_dir="C:\\outside",
+            artifacts_dir=path,
         )
         with self.assertRaises(PolicyError):
             policy.artifact_root()

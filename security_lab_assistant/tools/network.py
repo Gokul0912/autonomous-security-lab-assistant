@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 import socket
 import ssl
 from time import perf_counter
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
@@ -20,7 +21,7 @@ class NoRedirectHandler(HTTPRedirectHandler):
         return None
 
 
-def _open_no_redirect(request: Request, timeout: float):
+def _open_no_redirect(request: Request, timeout: float) -> Any:
     opener = build_opener(NoRedirectHandler)
     return opener.open(request, timeout=timeout)
 
@@ -122,7 +123,7 @@ def http_headers(arguments: JsonObject, policy: LabPolicy) -> ToolResult:
 
 def _interesting_headers(headers: dict[str, str]) -> dict[str, str]:
     return {
-        header: headers.get(header)
+        header: headers[header]
         for header in [
             "Server",
             "X-Powered-By",
@@ -230,7 +231,7 @@ def tls_certificate(arguments: JsonObject, policy: LabPolicy) -> ToolResult:
     try:
         with socket.create_connection((target, port), timeout=timeout) as sock:
             with context.wrap_socket(sock, server_hostname=target) as tls_sock:
-                cert = tls_sock.getpeercert()
+                cert: dict[str, Any] = dict(tls_sock.getpeercert() or {})
                 cipher = tls_sock.cipher()
                 version = tls_sock.version()
     except (OSError, ssl.SSLError) as exc:

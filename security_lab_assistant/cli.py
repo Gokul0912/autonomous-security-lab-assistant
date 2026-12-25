@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 
+from security_lab_assistant.models import JsonObject
 from security_lab_assistant.output import (
     format_json,
     format_recon_result,
@@ -79,7 +80,7 @@ def main() -> None:
             {"target": args.target, "ports": ports, "objective": args.objective},
             policy,
         )
-        payload = {"ok": result.ok, "data": result.data}
+        payload: JsonObject = {"ok": result.ok, "data": result.data}
         print(format_json(payload) if args.json else format_recon_result(payload))
     elif args.command == "runs":
         runs_payload = list_runs(policy, limit=args.limit)

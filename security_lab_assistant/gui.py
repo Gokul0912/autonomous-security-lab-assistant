@@ -4,6 +4,7 @@ import json
 import queue
 import threading
 import tkinter as tk
+from functools import partial
 from tkinter import messagebox, ttk
 from typing import Any
 
@@ -291,7 +292,7 @@ class SecurityLabGui(tk.Tk):
             ttk.Button(
                 controls,
                 text=label,
-                command=lambda name=tool_name, args=arguments, section=label: self.run_tool_to_operations(name, args, section),
+                command=partial(self.run_tool_to_operations, tool_name, arguments, label),
             ).grid(row=row, column=0, sticky=tk.EW, pady=3)
 
         ttk.Label(controls, text="Batch Workflow", style="Title.TLabel").grid(row=16, column=0, sticky=tk.W, pady=(24, 6))

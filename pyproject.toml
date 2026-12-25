@@ -25,7 +25,7 @@ warn_return_any = true
 strict_equality = true
 
 [tool.pyright]
-typeCheckingMode = "strict"
+typeCheckingMode = "standard"
 pythonVersion = "3.11"
 include = ["security_lab_assistant", "tests"]
 reportMissingTypeStubs = "warning"

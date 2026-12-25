@@ -5,7 +5,8 @@ import json
 import re
 import socket
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from typing import Any
 from urllib.parse import urlparse
 
 
@@ -16,7 +17,7 @@ class PolicyError(ValueError):
 @dataclass(frozen=True)
 class LabPolicy:
     name: str
-    allowed_cidrs: tuple[ipaddress._BaseNetwork, ...]
+    allowed_cidrs: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
     allowed_hostnames: tuple[str, ...]
     allow_dns_targets: bool
     blocked_ports: tuple[int, ...]
@@ -39,14 +40,14 @@ class LabPolicy:
         return cls.from_dict(raw)
 
     @classmethod
-    def from_dict(cls, raw: dict[str, object]) -> "LabPolicy":
+    def from_dict(cls, raw: dict[str, Any]) -> "LabPolicy":
         return cls(
             name=str(raw["name"]),
-            allowed_cidrs=tuple(ipaddress.ip_network(str(cidr)) for cidr in raw["allowed_cidrs"]),  # type: ignore[index]
-            allowed_hostnames=tuple(normalize_target(str(hostname)) for hostname in raw.get("allowed_hostnames", [])),  # type: ignore[union-attr]
+            allowed_cidrs=tuple(ipaddress.ip_network(str(cidr)) for cidr in raw["allowed_cidrs"]),
+            allowed_hostnames=tuple(normalize_target(str(hostname)) for hostname in raw.get("allowed_hostnames", [])),
             allow_dns_targets=bool(raw.get("allow_dns_targets", False)),
-            blocked_ports=tuple(int(port) for port in raw.get("blocked_ports", [])),  # type: ignore[union-attr]
-            allowed_schemes=tuple(str(scheme) for scheme in raw.get("allowed_schemes", ["http", "https"])),  # type: ignore[union-attr]
+            blocked_ports=tuple(int(port) for port in raw.get("blocked_ports", [])),
+            allowed_schemes=tuple(str(scheme) for scheme in raw.get("allowed_schemes", ["http", "https"])),
             max_redirects=int(raw.get("max_redirects", 0)),
             connect_timeout_seconds=float(raw.get("connect_timeout_seconds", 1.0)),
             http_timeout_seconds=float(raw.get("http_timeout_seconds", 3.0)),
@@ -171,7 +172,8 @@ class LabPolicy:
     def artifact_root(self) -> Path:
         project_root = Path(__file__).resolve().parent.parent
         configured = Path(self.artifacts_dir)
-        if configured.is_absolute():
+        # PureWindowsPath also refuses drive and rooted paths when running on Linux or macOS.
+        if configured.is_absolute() or PureWindowsPath(self.artifacts_dir).anchor:
             raise PolicyError("artifacts_dir must be relative to the project root.")
         root = (project_root / configured).resolve()
         if project_root not in root.parents and root != project_root:

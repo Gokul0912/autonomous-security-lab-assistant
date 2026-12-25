@@ -147,7 +147,8 @@ def load_run(policy: LabPolicy, run_id: str) -> JsonObject:
     path = ensure_artifact_dirs(policy) / "runs" / f"{safe_run_id}.json"
     if not path.exists():
         raise FileNotFoundError(f"Run not found: {safe_run_id}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    payload: JsonObject = json.loads(path.read_text(encoding="utf-8"))
+    return payload
 
 
 def list_runs(policy: LabPolicy, limit: int = 20) -> list[JsonObject]:

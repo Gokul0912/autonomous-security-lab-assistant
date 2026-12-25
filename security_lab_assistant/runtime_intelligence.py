@@ -232,7 +232,7 @@ def build_memory_snapshot(run: RunContext, policy: LabPolicy) -> JsonObject:
 def build_security_cognition(run: RunContext, policy: LabPolicy) -> JsonObject:
     hypotheses = build_competing_hypotheses(run)
     calibration = build_confidence_calibration(run)
-    primary = hypotheses[0] if hypotheses else {"name": "No primary hypothesis", "confidence": 0.0}
+    primary: JsonObject = hypotheses[0] if hypotheses else {"name": "No primary hypothesis", "confidence": 0.0}
     contradictions = build_contradictions(run)
     return {
         "question": "What does the observed security evidence mean?",
@@ -253,7 +253,7 @@ def build_competing_hypotheses(run: RunContext) -> list[JsonObject]:
     external_scripts = _page_indicator(run, "external_scripts")
     findings_count = len(run.findings)
 
-    hypotheses = [
+    hypotheses: list[JsonObject] = [
         {
             "name": "Low-exposure service or closed target",
             "confidence": 0.68 if not open_ports else 0.08,
@@ -342,7 +342,7 @@ def build_contradictions(run: RunContext) -> list[JsonObject]:
 
 def build_investigation_tree(run: RunContext) -> JsonObject:
     open_ports = _open_ports(run)
-    root = {
+    root: JsonObject = {
         "id": "root",
         "question": f"What is the security meaning of {run.target}?",
         "status": "evaluated",
@@ -358,7 +358,7 @@ def build_investigation_tree(run: RunContext) -> JsonObject:
             }
         )
     for port in open_ports:
-        node = {
+        node: JsonObject = {
             "id": f"service-{port}",
             "condition": f"TCP {port} open",
             "next_action": "Perform passive service-specific evidence collection.",
@@ -533,7 +533,7 @@ def build_reasoning_quality_scores(
     assumption_density = min(1.0, len(assumptions) / max(1, len(successful_evidence) + len(run.findings)))
     hallucination_risk = min(1.0, (1.0 - evidence_coverage) * 0.55 + assumption_density * 0.25 + contradiction_pressure * 0.2)
     tool_reliability = float(confidence.get("tool_reliability", 0.0))
-    replay_steps = replay.get("tool_calls", replay.get("steps", []))
+    replay_steps: Any = replay.get("tool_calls", replay.get("steps", []))
     reproducibility = 1.0 if replay.get("workflow_hash") and all(item.get("output_hash") for item in replay_steps) else 0.45
     deterministic_inputs = "bounded-local-policy" if policy.allow_dns_targets is False else "policy-controlled-dns"
     overall = (
@@ -941,7 +941,7 @@ def _best_evidence_node(run: RunContext, text: str) -> str:
 
 
 def _benchmark_scenario(category: str, objective: str, benchmark: JsonObject, check_name: str) -> JsonObject:
-    check = next((item for item in benchmark.get("checks", []) if item.get("name") == check_name), {})
+    check: JsonObject = next((item for item in benchmark.get("checks", []) if item.get("name") == check_name), {})
     return {
         "id": category,
         "objective": objective,
