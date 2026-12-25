@@ -290,3 +290,7 @@ configs/
 examples/
 tests/
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
